@@ -149,6 +149,8 @@ function findings(aps,me){
   if(same>=4)add('bd',['Very crowded channel '+me.ch,same+' other access points with signal 30% or more share it: '+nm+' Change the router channel (see advice) or use 5 GHz.']);
   else if(same>=2)add('wa',['Busy channel '+me.ch,same+' other access points overlap: '+nm+' This can cause jitter at busy hours.']);
   else add('ok',['Channel '+me.ch+' is quiet',same+' overlapping neighbours'+(same?': '+nm:'.')]);
+  const better=aps.filter(a=>a.ss==me.ss&&a.bssid!=me.bssid&&a.sig>=me.sig+15).sort((x,y)=>y.sig-x.sig)[0];
+  if(better)add(me.sig<60?'bd':'wa',['Sticky: stuck on a weaker access point','You are on '+me.bssid+' ('+me.sig+'%, ch '+me.ch+') but the same network <b>'+(me.ss||'').replace(/</g,'&lt;')+'</b> has a stronger access point: '+better.bssid+' ('+better.sig+'%, ch '+better.ch+'). The PC did not switch. Fixes: on the access points or controller enable 802.11k/v/r and set a minimum RSSI so weak clients are pushed off; on the PC set the Wi-Fi adapter "Roaming aggressiveness" to High; or turn Wi-Fi off and on to force a re-pick.']);
   if(me.b==2.4&&aps.some(a=>a.ss==me.ss&&a.b==5))add('wa',['You are on 2.4 GHz but your network also offers 5 GHz','5 GHz is usually faster and less crowded when you are in the same room as the router. Connect to the 5 GHz name.']);
   if(me.b==2.4&&![1,6,11].includes(me.ch))add('wa',['Channel '+me.ch+' overlaps with others','On 2.4 GHz only 1, 6 and 11 do not overlap each other. Set the router to the quietest of them.']);
   if(me.b==5&&me.ch>=52&&me.ch<=144)add('wa',['You are on a DFS channel ('+me.ch+')','These channels must leave when a radar is detected. Drops for a minute are possible. Try 36-48 or 149-165.']);
