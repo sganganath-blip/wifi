@@ -145,10 +145,10 @@ function findings(aps,me){
   if(me.sig<45)add('bd',['Weak signal ('+me.sig+'%, about '+dbm(me.sig)+' dBm)','Expect drops and slow speed. Move closer to the router, or add an access point near this room.']);
   else if(me.sig<70)add('wa',['Fair signal ('+me.sig+'%)','Fine for browsing; video calls and large downloads may suffer. A clear line to the router helps.']);
   else add('ok',['Good signal ('+me.sig+'%)','Signal is not your problem.']);
-  const same=aps.filter(a=>a.bssid!=me.bssid&&a.sig>=30&&(me.b==2.4?a.b==2.4&&Math.abs(a.ch-me.ch)<=4:a.ch==me.ch&&a.b==5)).length;
-  if(same>=4)add('bd',['Very crowded channel '+me.ch,same+' other access points with signal 30% or more share it. Change the router channel (see advice) or use 5 GHz.']);
-  else if(same>=2)add('wa',['Busy channel '+me.ch,same+' other access points overlap. This can cause jitter at busy hours.']);
-  else add('ok',['Channel '+me.ch+' is quiet',same+' overlapping neighbours.']);
+  const ovl=aps.filter(a=>a.bssid!=me.bssid&&a.sig>=30&&(me.b==2.4?a.b==2.4&&Math.abs(a.ch-me.ch)<=4:a.ch==me.ch&&a.b==5)).sort((x,y)=>y.sig-x.sig),same=ovl.length,nm=ovl.slice(0,6).map(a=>'<b>'+(a.ss||'(hidden)').replace(/</g,'&lt;')+'</b> ch '+a.ch+' '+a.sig+'%').join(', ')+(same>6?' and '+(same-6)+' more':'')+'.';
+  if(same>=4)add('bd',['Very crowded channel '+me.ch,same+' other access points with signal 30% or more share it: '+nm+' Change the router channel (see advice) or use 5 GHz.']);
+  else if(same>=2)add('wa',['Busy channel '+me.ch,same+' other access points overlap: '+nm+' This can cause jitter at busy hours.']);
+  else add('ok',['Channel '+me.ch+' is quiet',same+' overlapping neighbours'+(same?': '+nm:'.')]);
   if(me.b==2.4&&aps.some(a=>a.ss==me.ss&&a.b==5))add('wa',['You are on 2.4 GHz but your network also offers 5 GHz','5 GHz is usually faster and less crowded when you are in the same room as the router. Connect to the 5 GHz name.']);
   if(me.b==2.4&&![1,6,11].includes(me.ch))add('wa',['Channel '+me.ch+' overlaps with others','On 2.4 GHz only 1, 6 and 11 do not overlap each other. Set the router to the quietest of them.']);
   if(me.b==5&&me.ch>=52&&me.ch<=144)add('wa',['You are on a DFS channel ('+me.ch+')','These channels must leave when a radar is detected. Drops for a minute are possible. Try 36-48 or 149-165.']);
