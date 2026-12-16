@@ -29,15 +29,15 @@ summary{cursor:pointer;font-weight:600}
 <div class="gr">Free tool. Everything stays in your browser. Nothing is uploaded.</div>
 
 <div class="card"><h2>1. Read your Wi-Fi</h2>
-A web page cannot scan Wi-Fi itself. Windows can, so you copy its answer here:
+A web page cannot scan Wi-Fi itself, so Windows does the scan and copies the result for you:
 <ol>
-<li>Open <b>PowerShell</b> (Start menu, type PowerShell).</li>
-<li>Run <code>netsh wlan show networks mode=bssid</code> and copy everything.</li>
-<li>Also run <code>netsh wlan show interfaces</code> (shows which network is yours) and copy that too.</li>
-<li>Paste both below, one after the other, and press <b>Analyse</b>.</li></ol>
+<li>Press <b>Download scanner</b> and open the file <code>wifi-scan.bat</code> (double-click).</li>
+<li>It scans and copies the result. Then press <b>Paste &amp; analyse</b> here.</li></ol>
+<button onclick="dlBat()">Download scanner</button>
+<button class="s" onclick="pasteClip()">Paste &amp; analyse</button>
+<div class="gr" style="margin:6px 0">The scanner is a plain text file you can read first. It only runs two netsh read-commands and copies the output to the clipboard. Windows may warn about an unknown file: choose More info, Run anyway. Manual way: run <code>netsh wlan show networks mode=bssid</code> and <code>netsh wlan show interfaces</code> in PowerShell, paste both below.</div>
 <textarea id="in" placeholder="Paste the netsh output here"></textarea>
 <button onclick="go()">Analyse</button>
-<button class="s" onclick="pasteClip()">Paste from clipboard</button>
 <button class="s" onclick="demo()">Show an example</button>
 <span id="msg" class="gr"></span></div>
 
@@ -177,6 +177,7 @@ function render(r){
  h+='<div class="card"><h2>4. All access points</h2><div id="tb"><table><tr><th>Name (SSID)</th><th>GHz</th><th>Ch</th><th>Signal</th><th>Standard</th><th>Security</th><th>BSSID</th></tr>'+rows+'</table></div><div class="gr">Several rows with the same name are usually one network with several access points or bands. Open and WEP are red.</div></div>';
  $('out').innerHTML=h}
 function go(){const t=$('in').value;if(!t.trim()){$('msg').textContent='Paste the netsh text first.';return}$('msg').textContent='';render(parse(t))}
+function dlBat(){const L=['@echo off','echo Scanning Wi-Fi, please wait...','(netsh wlan show interfaces & netsh wlan show networks mode=bssid) | clip','echo.','echo Done. The result is copied. Go back to the web page and press "Paste and analyse".','pause'];const b=new Blob([L.join('\r\n')+'\r\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wifi-scan.bat';document.body.appendChild(a);a.click();a.remove();$('msg').textContent='Downloaded wifi-scan.bat. Open it, then press Paste & analyse.'}
 async function pasteClip(){try{const t=await navigator.clipboard.readText();if(!t.trim()){$('msg').textContent='Clipboard is empty.';return}$('in').value=t;go()}catch(e){$('msg').textContent='Browser blocked clipboard reading. Paste into the box with Ctrl+V.'}}
 function demo(){$('in').value=`SSID 1 : HomeNet
     Authentication          : WPA2-Personal
