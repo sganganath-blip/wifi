@@ -1,0 +1,228 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wi-Fi check: neighbours, channels, problems and fixes</title>
+<style>
+:root{--g:#3ddc84;--o:#f5a623;--r:#ff6b6b;--b:#6aa7ff}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#e6e6e6;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:6px 0}h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:10px 0 4px}
+.card{background:#121923;border:1px solid #26313d;border-radius:10px;padding:12px;margin:12px 0}
+.gr{color:#8a99a8;font-size:13px}
+textarea{width:100%;min-height:120px;background:#0b0f14;color:#e6e6e6;border:1px solid #26313d;border-radius:6px;padding:8px;font:12px Consolas,monospace}
+button{padding:8px 12px;background:#12301f;color:#e6e6e6;border:1px solid var(--g);border-radius:6px;cursor:pointer;margin:6px 6px 0 0}
+button.s{background:#1a2430;border-color:#3a4a5c}
+code{background:#0b0f14;padding:1px 5px;border-radius:4px;color:#ffd479;user-select:all}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:4px 6px;border-bottom:1px solid #26313d;text-align:left}
+th{color:#8a99a8;font-weight:600}
+.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;border:1px solid}
+.ok{color:var(--g);border-color:var(--g)}.wa{color:var(--o);border-color:var(--o)}.bd{color:var(--r);border-color:var(--r)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:300px}
+#tb{overflow-x:auto}
+.f{border-left:4px solid;padding:6px 10px;margin:6px 0;background:#0e141c;border-radius:0 6px 6px 0}
+.f.ok{border-color:var(--g)}.f.wa{border-color:var(--o)}.f.bd{border-color:var(--r)}
+details{border:1px solid #26313d;border-radius:8px;padding:6px 10px;margin:6px 0;background:#0e141c}
+summary{cursor:pointer;font-weight:600}
+.bar{height:12px;background:#1d2733;border-radius:6px;overflow:hidden;min-width:90px}.bar i{display:block;height:100%}
+</style></head><body><main>
+<h1>Wi-Fi check</h1>
+<div class="gr">Free tool. Everything stays in your browser. Nothing is uploaded.</div>
+
+<div class="card"><h2>1. Read your Wi-Fi</h2>
+A web page cannot scan Wi-Fi itself. Windows can, so you copy its answer here:
+<ol>
+<li>Open <b>PowerShell</b> (Start menu, type PowerShell).</li>
+<li>Run <code>netsh wlan show networks mode=bssid</code> and copy everything.</li>
+<li>Also run <code>netsh wlan show interfaces</code> (shows which network is yours) and copy that too.</li>
+<li>Paste both below, one after the other, and press <b>Analyse</b>.</li></ol>
+<textarea id="in" placeholder="Paste the netsh output here"></textarea>
+<button onclick="go()">Analyse</button>
+<button class="s" onclick="pasteClip()">Paste from clipboard</button>
+<button class="s" onclick="demo()">Show an example</button>
+<span id="msg" class="gr"></span></div>
+
+<div id="out"></div>
+
+<div class="card"><h2>Symptom guide: nothing to paste needed</h2>
+<div class="gr">Pick what you see. Steps go from cheapest to most work. Commands are for Windows PowerShell.</div>
+<details><summary>Wi-Fi shows connected but no internet</summary>
+<ol><li>Test another device. If it also fails, the router or line is the problem: restart the router (off 30 s).</li>
+<li>Run <code>ipconfig /all</code>. An address starting with 169.254 means no address came from the router (DHCP failed). Run <code>ipconfig /release</code> then <code>ipconfig /renew</code>.</li>
+<li>Run <code>ping 8.8.8.8</code>. Works but websites fail: DNS problem. Run <code>ipconfig /flushdns</code> and try DNS 1.1.1.1.</li>
+<li>Run <code>ping</code> to your router address (the "Default Gateway" in ipconfig). Fails: the Wi-Fi link itself is bad.</li></ol></details>
+<details><summary>Slow only far from the router, or in some rooms</summary>
+<ol><li>Signal under 45% in the analysis above means weak. Move the router higher and central, away from metal, mirrors, aquariums and microwaves.</li>
+<li>Walls: concrete and brick cost much more than plasterboard. 5 GHz loses more through walls than 2.4 GHz.</li>
+<li>If rooms stay weak: add an access point connected by cable (best), or a mesh set. A cheap repeater halves the speed.</li></ol></details>
+<details><summary>Drops or lag at certain hours</summary>
+<ol><li>Crowded channel: use the channel advice above. Evenings are worst in flats.</li>
+<li>Run <code>netsh wlan show wlanreport</code>. It makes an HTML report of the last 3 days with every disconnect and its reason. Open the file it names.</li>
+<li>5 GHz channels 52-144 (DFS) can hop when a radar is detected. If drops are on those channels, set the router to 36-48 or 149-165.</li></ol></details>
+<details><summary>Slow download but good signal</summary>
+<ol><li>Compare with a cable test. If cable is fast, it is Wi-Fi: check the link rate and standard (table above).</li>
+<li>Old devices (802.11b/g/n) on 2.4 GHz can slow the whole network. Put old devices on a separate guest network if the router allows.</li>
+<li>Many devices streaming at once share one channel. Prefer 5 GHz for fast devices.</li></ol></details>
+<details><summary>Cannot see my network, or only on 2.4 GHz</summary>
+<ol><li>Is the SSID hidden? Hidden networks show as "(hidden)" in the table.</li>
+<li>5 GHz not seen: the PC adapter may be 2.4 GHz only (old), or the router has 5 GHz off. Check in <code>netsh wlan show drivers</code> under "Radio types supported".</li>
+<li>Channels 12-13 are not supported by some devices (US models). Set the router to 1, 6 or 11.</li></ol></details>
+<details><summary>Cannot connect, or asks for the password again</summary>
+<ol><li>Forget the network and reconnect: <code>netsh wlan delete profile name="NETWORKNAME"</code> (put the real name).</li>
+<li>Router set to WPA3 only, or WEP/WPA old: old devices fail. Use WPA2/WPA3 mixed.</li>
+<li>Too many devices: some routers allow only 32 or so. Restart the router.</li></ol></details>
+<details><summary>Works then disconnects after sleep, or the adapter vanishes</summary>
+<ol><li>Device Manager, the Wi-Fi adapter, Power Management: turn off "Allow the computer to turn off this device".</li>
+<li>Update the adapter driver from the laptop maker, not only Windows Update.</li>
+<li>Reset all network settings: <code>netsh winsock reset</code> then restart the PC.</li></ol></details>
+<details><summary>Video calls stutter (jitter)</summary>
+<ol><li>Jitter is usually Wi-Fi interference or a busy router, not the internet speed. Use cable, or 5 GHz close to the router.</li>
+<li>Check the channel load above and move to the quietest channel.</li>
+<li>Pause large uploads and backups during calls.</li></ol></details>
+</div>
+
+<div class="gr" style="margin:14px 0">Limits: a scan is one moment and one place. Walls, microwaves and Bluetooth are not seen. Channel width is assumed to be 20 MHz. Percent signal is Windows' own scale (roughly dBm = percent/2 - 100). The advice is a rule of thumb, not a measurement of speed.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function parse(t){
+ const aps=[];let ss='',auth='',enc='',cur=null,me=null,inI=false,m;
+ t.split(/\r?\n/).forEach(l=>{
+  if(m=l.match(/^\s*SSID\s+\d+\s*:\s*(.*)$/)){ss=m[1].trim();auth='';enc='';cur=null;inI=false}
+  else if(m=l.match(/^\s*SSID\s*:\s*(.*)$/)){inI=true;cur=null;me={ss:m[1].trim()}}
+  else if(inI&&(m=l.match(/^\s*BSSID\s*:\s*(.*)$/)))me.bssid=m[1].trim().toLowerCase();
+  else if(inI&&(m=l.match(/^\s*Channel\s*:\s*(\d+)/)))me.ch=+m[1];
+  else if(inI&&(m=l.match(/^\s*Signal\s*:\s*(\d+)/)))me.sig=+m[1];
+  else if(inI&&(m=l.match(/^\s*Radio type\s*:\s*(.*)$/)))me.radio=m[1].trim();
+  else if(inI&&(m=l.match(/^\s*Receive rate.*:\s*([\d.]+)/)))me.rx=+m[1];
+  else if(inI&&(m=l.match(/^\s*Transmit rate.*:\s*([\d.]+)/)))me.tx=+m[1];
+  else if(inI&&(m=l.match(/^\s*Authentication\s*:\s*(.*)$/)))me.auth=m[1].trim();
+  else if(!inI&&(m=l.match(/^\s*Authentication\s*:\s*(.*)$/)))auth=m[1].trim();
+  else if(!inI&&(m=l.match(/^\s*Encryption\s*:\s*(.*)$/)))enc=m[1].trim();
+  else if(m=l.match(/^\s*BSSID\s+\d+\s*:\s*(.*)$/)){cur={ss,auth,enc,bssid:m[1].trim().toLowerCase(),sig:0,ch:0,radio:'',band:''};aps.push(cur)}
+  else if(cur&&(m=l.match(/^\s*Signal\s*:\s*(\d+)/)))cur.sig=+m[1];
+  else if(cur&&(m=l.match(/^\s*Radio type\s*:\s*(.*)$/)))cur.radio=m[1].trim();
+  else if(cur&&(m=l.match(/^\s*Band\s*:\s*(.*)$/)))cur.band=m[1].trim();
+  else if(cur&&(m=l.match(/^\s*Channel\s*:\s*(\d+)/)))cur.ch=+m[1];
+ });
+ aps.forEach(a=>{a.b=/6\s*GHz/i.test(a.band)?6:/5\s*GHz/i.test(a.band)?5:/2\.4/.test(a.band)?2.4:(a.ch<=14?2.4:5)});
+ if(me&&me.ch)me.b=me.ch<=14?2.4:5;
+ return{aps:aps.filter(a=>a.ch),me:me&&me.ch?me:null}}
+const q=s=>s>=70?['good','ok']:s>=45?['fair','wa']:['weak','bd'];
+const dbm=s=>Math.round(s/2-100);
+function secInfo(a){const x=(a.auth+' '+a.enc).toLowerCase();
+ if(/open/.test(x)&&/none/.test(x))return['Open (no password)','bd'];
+ if(/wep/.test(x))return['WEP (broken)','bd'];
+ if(/wpa3/.test(x))return['WPA3','ok'];
+ if(/wpa2/.test(x))return['WPA2','ok'];
+ if(/wpa/.test(x))return['WPA (old)','wa'];
+ return[a.auth||'?','wa']}
+function svg(aps,b,me){
+ const is24=b==2.4,lo=is24?-1:34,hi=is24?15:170,W=560,H=190,top=70,x=c=>10+(c-lo)/(hi-lo)*(W-20),y=s=>top+H-s/100*H,hw=2*(W-20)/(hi-lo);
+ const L=aps.filter(a=>a.b==b);if(!L.length)return'<div class="gr">No networks seen on this band.</div>';
+ let s='<svg viewBox="0 0 '+W+' '+(top+H+24)+'" width="100%" style="background:#0b0f14;border-radius:6px"><line x1="10" y1="'+(top+H)+'" x2="'+(W-10)+'" y2="'+(top+H)+'" stroke="#4a5a6c"/>';
+ [25,50,75].forEach(v=>{s+='<line x1="10" x2="'+(W-10)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#1d2733"/><text x="12" y="'+(y(v)-2)+'" fill="#4a5a6c" font-size="8">'+v+'%</text>'});
+ const ticks=is24?[1,2,3,4,5,6,7,8,9,10,11,12,13]:[36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,149,153,157,161,165];
+ ticks.forEach(t=>{s+='<text x="'+x(t)+'" y="'+(top+H+14)+'" fill="#6b7c8d" font-size="'+(is24?10:8)+'" text-anchor="middle">'+t+'</text>'});
+ L.slice().sort((a,b)=>a.sig-b.sig).forEach(a=>{const cx=x(a.ch),yy=y(a.sig),mine=me&&a.bssid==me.bssid,col=mine?'#f5a623':'#6aa7ff';
+  s+='<path d="M'+(cx-hw)+','+(top+H)+' Q'+(cx-hw*.6)+','+yy+' '+cx+','+yy+' Q'+(cx+hw*.6)+','+yy+' '+(cx+hw)+','+(top+H)+'" fill="'+col+'" fill-opacity=".22" stroke="'+col+'" stroke-width="1.2"/>'});
+ const seen={};
+ L.slice().sort((a,b)=>b.sig-a.sig).forEach(a=>{const k=a.ch+'|'+a.ss;if(seen[k])return;seen[k]=1;const mine=me&&a.bssid==me.bssid;
+  s+='<text transform="translate('+x(a.ch)+','+(y(a.sig)-4)+') rotate(-50)" fill="'+(mine?'#f5a623':'#c8d4e0')+'" font-size="9">'+esc((a.ss||'(hidden)').slice(0,18))+'</text>'});
+ return s+'</svg>'}
+const load24=(aps,c)=>aps.filter(a=>a.b==2.4&&Math.abs(a.ch-c)<=4).reduce((t,a)=>t+a.sig*(1-Math.abs(a.ch-c)/5),0);
+const load5=(aps,c)=>aps.filter(a=>a.b==5&&a.ch==c).reduce((t,a)=>t+a.sig,0);
+function loadOf(aps,me){return me.b==2.4?load24(aps,me.ch):load5(aps,me.ch)}
+function chanBars(aps){
+ const c24=[1,6,11].map(c=>({c,l:load24(aps,c)})),c5=[36,40,44,48,149,153,157,161].map(c=>({c,l:load5(aps,c)})),mx=Math.max(1,...c24.map(x=>x.l),...c5.map(x=>x.l)),best=a=>Math.min(...a.map(x=>x.l));
+ const bars=(a,b)=>a.map(x=>'<tr><td>ch '+x.c+'</td><td style="width:60%"><div class="bar"><i style="width:'+Math.round(x.l/mx*100)+'%;background:'+(x.l==best(a)?'var(--g)':'var(--b)')+'"></i></div></td><td>'+x.l.toFixed(0)+(x.l==best(a)?' <span class="pill ok">quietest</span>':'')+'</td></tr>').join('');
+ return'<div class="row"><div><h3>2.4 GHz: load per clean channel</h3><table>'+bars(c24)+'</table></div><div><h3>5 GHz: load per common channel</h3><table>'+bars(c5)+'</table></div></div><div class="gr">Load = signal of the access points on or overlapping that channel. Lower is better.</div>'}
+function findings(aps,me){
+ const F=[],add=(c,t)=>F.push('<div class="f '+c+'"><b>'+t[0]+'</b><br>'+t[1]+'</div>');
+ if(me){
+  const [qt]=q(me.sig);
+  if(me.sig<45)add('bd',['Weak signal ('+me.sig+'%, about '+dbm(me.sig)+' dBm)','Expect drops and slow speed. Move closer to the router, or add an access point near this room.']);
+  else if(me.sig<70)add('wa',['Fair signal ('+me.sig+'%)','Fine for browsing; video calls and large downloads may suffer. A clear line to the router helps.']);
+  else add('ok',['Good signal ('+me.sig+'%)','Signal is not your problem.']);
+  const same=aps.filter(a=>a.bssid!=me.bssid&&a.sig>=30&&(me.b==2.4?a.b==2.4&&Math.abs(a.ch-me.ch)<=4:a.ch==me.ch&&a.b==5)).length;
+  if(same>=4)add('bd',['Very crowded channel '+me.ch,same+' other access points with signal 30% or more share it. Change the router channel (see advice) or use 5 GHz.']);
+  else if(same>=2)add('wa',['Busy channel '+me.ch,same+' other access points overlap. This can cause jitter at busy hours.']);
+  else add('ok',['Channel '+me.ch+' is quiet',same+' overlapping neighbours.']);
+  if(me.b==2.4&&aps.some(a=>a.ss==me.ss&&a.b==5))add('wa',['You are on 2.4 GHz but your network also offers 5 GHz','5 GHz is usually faster and less crowded when you are in the same room as the router. Connect to the 5 GHz name.']);
+  if(me.b==2.4&&![1,6,11].includes(me.ch))add('wa',['Channel '+me.ch+' overlaps with others','On 2.4 GHz only 1, 6 and 11 do not overlap each other. Set the router to the quietest of them.']);
+  if(me.b==5&&me.ch>=52&&me.ch<=144)add('wa',['You are on a DFS channel ('+me.ch+')','These channels must leave when a radar is detected. Drops for a minute are possible. Try 36-48 or 149-165.']);
+  if(me.radio&&/802\.11(b|g)\b/.test(me.radio))add('bd',['Old standard '+esc(me.radio),'Very slow link. Check router and adapter settings.']);
+  else if(me.radio&&/802\.11n/.test(me.radio)&&me.b==5)add('wa',['Standard 802.11n on 5 GHz','Newer ac/ax would give a higher speed if router and device support it.']);
+  const own=aps.filter(a=>a.ss==me.ss);const best=own.slice().sort((a,b)=>b.sig-a.sig)[0];
+  if(own.length>1&&best&&best.bssid!=me.bssid&&best.sig-me.sig>=20)add('wa',['A stronger access point of your network exists','You are on '+me.sig+'% but '+esc(best.bssid)+' offers '+best.sig+'%. Your device may not roam well: switch Wi-Fi off and on, or move closer.']);
+  const sc=secInfo(aps.find(a=>a.bssid==me.bssid)||{auth:me.auth||'',enc:''});
+  if(sc[1]=='bd')add('bd',['Your network security is '+sc[0],'Anyone nearby may read your traffic. Change the router to WPA2 or WPA3.']);
+ }else add('wa',['Your own connection is unknown','Paste the output of netsh wlan show interfaces too for a personal diagnosis.']);
+ const open=aps.filter(a=>secInfo(a)[1]=='bd'&&(!me||a.ss!=me.ss));
+ if(open.length)add('wa',[open.length+' open or WEP network(s) nearby','Not yours: do not connect to open networks for banking or passwords.']);
+ const hid=aps.filter(a=>!a.ss).length;if(hid)add('wa',[hid+' hidden network(s)','Hidden names are normal for some mesh systems and routers. Hiding a name does not make a network safe.']);
+ if(!aps.some(a=>a.b==5))add('wa',['No 5 GHz network seen','Router may be 2.4 GHz only, 5 GHz may be off, or this PC adapter cannot see 5 GHz.']);
+ return F.join('')}
+function render(r){
+ const aps=r.aps,me=r.me;
+ if(!aps.length){$('out').innerHTML='<div class="card">No networks found in the text. Check that you copied the output of <code>netsh wlan show networks mode=bssid</code>.</div>';return}
+ const n=b=>aps.filter(a=>a.b==b).length,ssids=new Set(aps.map(a=>a.ss)).size;
+ let h='<div class="card"><h2>2. Result</h2>'+aps.length+' access points, '+ssids+' network names. 2.4 GHz: <b>'+n(2.4)+'</b> · 5 GHz: <b>'+n(5)+'</b>'+(n(6)?' · 6 GHz: <b>'+n(6)+'</b>':'')+'<br>';
+ if(me){const [qt,qc]=q(me.sig);h+='<br><b>Your connection:</b> '+esc(me.ss||'?')+' · channel '+me.ch+' ('+me.b+' GHz) · signal <span class="pill '+qc+'">'+me.sig+'% '+qt+'</span>'+(me.radio?' · '+esc(me.radio):'')+(me.rx?' · rx '+me.rx+' / tx '+(me.tx||'?')+' Mbps':'')+'<br><span class="gr">Link rate is what was agreed with the router, not your real speed.</span>'}
+ h+='<h3>Findings</h3>'+findings(aps,me)+'</div>';
+ h+='<div class="card"><h2>3. Best channel</h2>'+chanBars(aps)+'</div>';
+ h+='<div class="row"><div class="card"><h2>2.4 GHz (channels 1-13)</h2>'+svg(aps,2.4,me)+'<div class="gr">Each hump is one access point: position = channel, height = signal %. Overlapping humps share airtime. Only 1, 6 and 11 do not overlap. Orange = you.</div></div>';
+ h+='<div class="card"><h2>5 GHz</h2>'+svg(aps,5,me)+'<div class="gr">Same graph. At 20 MHz width channels rarely overlap, so crowding is on the exact channel.</div></div></div>';
+ const rows=aps.slice().sort((a,b)=>b.sig-a.sig).map(a=>{const[,qc]=q(a.sig),[st,sc]=secInfo(a),mine=me&&a.bssid==me.bssid;
+  return'<tr'+(mine?' style="background:#2a2112"':'')+'><td>'+esc(a.ss||'(hidden)')+(mine?' <span class="pill wa">you</span>':'')+'</td><td>'+a.b+'</td><td>'+a.ch+'</td><td><span class="pill '+qc+'">'+a.sig+'%</span> <span class="gr">'+dbm(a.sig)+' dBm</span></td><td>'+esc(a.radio)+'</td><td><span class="pill '+sc+'">'+esc(st)+'</span></td><td class="gr">'+esc(a.bssid)+'</td></tr>'}).join('');
+ h+='<div class="card"><h2>4. All access points</h2><div id="tb"><table><tr><th>Name (SSID)</th><th>GHz</th><th>Ch</th><th>Signal</th><th>Standard</th><th>Security</th><th>BSSID</th></tr>'+rows+'</table></div><div class="gr">Several rows with the same name are usually one network with several access points or bands. Open and WEP are red.</div></div>';
+ $('out').innerHTML=h}
+function go(){const t=$('in').value;if(!t.trim()){$('msg').textContent='Paste the netsh text first.';return}$('msg').textContent='';render(parse(t))}
+async function pasteClip(){try{const t=await navigator.clipboard.readText();if(!t.trim()){$('msg').textContent='Clipboard is empty.';return}$('in').value=t;go()}catch(e){$('msg').textContent='Browser blocked clipboard reading. Paste into the box with Ctrl+V.'}}
+function demo(){$('in').value=`SSID 1 : HomeNet
+    Authentication          : WPA2-Personal
+    Encryption              : CCMP
+    BSSID 1                 : aa:bb:cc:00:00:01
+         Signal             : 85%
+         Radio type         : 802.11ax
+         Band               : 5 GHz
+         Channel            : 44
+    BSSID 2                 : aa:bb:cc:00:00:02
+         Signal             : 70%
+         Radio type         : 802.11n
+         Band               : 2.4 GHz
+         Channel            : 6
+SSID 2 : Neighbour1
+    Authentication          : WPA2-Personal
+    Encryption              : CCMP
+    BSSID 1                 : 11:22:33:00:00:01
+         Signal             : 60%
+         Radio type         : 802.11n
+         Band               : 2.4 GHz
+         Channel            : 6
+SSID 3 : CafeGuest
+    Authentication          : Open
+    Encryption              : None
+    BSSID 1                 : 44:55:66:00:00:01
+         Signal             : 40%
+         Radio type         : 802.11n
+         Band               : 2.4 GHz
+         Channel            : 11
+SSID 4 : Neighbour2
+    Authentication          : WPA2-Personal
+    Encryption              : CCMP
+    BSSID 1                 : 77:88:99:00:00:01
+         Signal             : 50%
+         Radio type         : 802.11ac
+         Band               : 5 GHz
+         Channel            : 44
+
+    Name                   : Wi-Fi
+    SSID                   : HomeNet
+    BSSID                  : aa:bb:cc:00:00:02
+    Radio type             : 802.11n
+    Authentication         : WPA2-Personal
+    Channel                : 6
+    Receive rate (Mbps)    : 72
+    Transmit rate (Mbps)   : 72
+    Signal                 : 70%`;$('msg').textContent='Example data, not real.';render(parse($('in').value))}
+</script></body></html>
