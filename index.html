@@ -28,22 +28,24 @@ summary{cursor:pointer;font-weight:600}
 <h1>Wi-Fi check</h1>
 <div class="gr">Free tool. Everything stays in your browser. Nothing is uploaded.</div>
 
-<div class="card"><h2>1. Read your Wi-Fi</h2>
-A web page cannot scan Wi-Fi itself, so Windows does the scan and copies the result for you:
+<div class="card"><h2>1. Scan your Wi-Fi</h2>
+A web page cannot scan Wi-Fi itself, so a small helper on your Windows PC does it:
 <ol>
-<li>Press <b>Download scanner</b> and open the file <code>wifi-scan.bat</code> (double-click).</li>
-<li>It scans and copies the result. Then press <b>Paste &amp; analyse</b> here.</li></ol>
-<button onclick="dlBat()">Download scanner</button>
-<button class="s" onclick="pasteClip()">Paste &amp; analyse</button>
-<div class="gr" style="margin:6px 0">The scanner is a plain text file you can read first. It only runs two netsh read-commands and copies the output to the clipboard. Windows may warn about an unknown file: choose More info, Run anyway. Manual way: run <code>netsh wlan show networks mode=bssid</code> and <code>netsh wlan show interfaces</code> in PowerShell, paste both below.</div>
+<li>Press <b>Download helper</b> and double-click <code>wifi-helper.bat</code>. Keep its window open.</li>
+<li>Press <b>Scan now</b>. The result appears here by itself.</li></ol>
+<button class="s" onclick="dlBat()">Download helper</button>
+<button onclick="scanNow()">Scan now</button>
+<button class="s" onclick="demo()">Show an example</button>
+<span id="msg" class="gr"></span>
+<div class="gr" style="margin:6px 0">The helper is a plain text file you can read first. It only answers on your own PC (127.0.0.1) and only runs two read-only netsh commands. Nothing is uploaded. Windows may warn about an unknown file: choose More info, Run anyway. If your browser asks to allow access to devices on your network, allow it.</div>
+<details style="margin-top:8px"><summary>Or paste the text yourself</summary>
+<div class="gr" style="margin:6px 0">In PowerShell run <code>netsh wlan show interfaces</code> and <code>netsh wlan show networks mode=bssid</code>, then paste both here.</div>
 <textarea id="in" placeholder="Paste the netsh output here"></textarea>
 <button onclick="go()">Analyse</button>
-<button class="s" onclick="demo()">Show an example</button>
-<span id="msg" class="gr"></span></div>
-
+<button class="s" onclick="pasteClip()">Paste from clipboard</button></details></div>
 <div id="out"></div>
 
-<div class="card"><h2>Symptom guide: nothing to paste needed</h2>
+<div class="card"><h2>Symptom guide: no scan needed</h2>
 <div class="gr">Pick what you see. Steps go from cheapest to most work. Commands are for Windows PowerShell.</div>
 <details><summary>Wi-Fi shows connected but no internet</summary>
 <ol><li>Test another device. If it also fails, the router or line is the problem: restart the router (off 30 s).</li>
@@ -156,7 +158,7 @@ function findings(aps,me){
   if(own.length>1&&best&&best.bssid!=me.bssid&&best.sig-me.sig>=20)add('wa',['A stronger access point of your network exists','You are on '+me.sig+'% but '+esc(best.bssid)+' offers '+best.sig+'%. Your device may not roam well: switch Wi-Fi off and on, or move closer.']);
   const sc=secInfo(aps.find(a=>a.bssid==me.bssid)||{auth:me.auth||'',enc:''});
   if(sc[1]=='bd')add('bd',['Your network security is '+sc[0],'Anyone nearby may read your traffic. Change the router to WPA2 or WPA3.']);
- }else add('wa',['Your own connection is unknown','Paste the output of netsh wlan show interfaces too for a personal diagnosis.']);
+ }else add('wa',['Your own connection is unknown','Press Scan now again while connected to Wi-Fi for a personal diagnosis.']);
  const open=aps.filter(a=>secInfo(a)[1]=='bd'&&(!me||a.ss!=me.ss));
  if(open.length)add('wa',[open.length+' open or WEP network(s) nearby','Not yours: do not connect to open networks for banking or passwords.']);
  const hid=aps.filter(a=>!a.ss).length;if(hid)add('wa',[hid+' hidden network(s)','Hidden names are normal for some mesh systems and routers. Hiding a name does not make a network safe.']);
@@ -164,7 +166,7 @@ function findings(aps,me){
  return F.join('')}
 function render(r){
  const aps=r.aps,me=r.me;
- if(!aps.length){$('out').innerHTML='<div class="card">No networks found in the text. Check that you copied the output of <code>netsh wlan show networks mode=bssid</code>.</div>';return}
+ if(!aps.length){$('out').innerHTML='<div class="card">No networks found in the text. Check that this PC has a Wi-Fi adapter that is switched on.</div>';return}
  const n=b=>aps.filter(a=>a.b==b).length,ssids=new Set(aps.map(a=>a.ss)).size;
  let h='<div class="card"><h2>2. Result</h2>'+aps.length+' access points, '+ssids+' network names. 2.4 GHz: <b>'+n(2.4)+'</b> · 5 GHz: <b>'+n(5)+'</b>'+(n(6)?' · 6 GHz: <b>'+n(6)+'</b>':'')+'<br>';
  if(me){const [qt,qc]=q(me.sig);h+='<br><b>Your connection:</b> '+esc(me.ss||'?')+' · channel '+me.ch+' ('+me.b+' GHz) · signal <span class="pill '+qc+'">'+me.sig+'% '+qt+'</span>'+(me.radio?' · '+esc(me.radio):'')+(me.rx?' · rx '+me.rx+' / tx '+(me.tx||'?')+' Mbps':'')+'<br><span class="gr">Link rate is what was agreed with the router, not your real speed.</span>'}
@@ -176,10 +178,9 @@ function render(r){
   return'<tr'+(mine?' style="background:#2a2112"':'')+'><td>'+esc(a.ss||'(hidden)')+(mine?' <span class="pill wa">you</span>':'')+'</td><td>'+a.b+'</td><td>'+a.ch+'</td><td><span class="pill '+qc+'">'+a.sig+'%</span> <span class="gr">'+dbm(a.sig)+' dBm</span></td><td>'+esc(a.radio)+'</td><td><span class="pill '+sc+'">'+esc(st)+'</span></td><td class="gr">'+esc(a.bssid)+'</td></tr>'}).join('');
  h+='<div class="card"><h2>4. All access points</h2><div id="tb"><table><tr><th>Name (SSID)</th><th>GHz</th><th>Ch</th><th>Signal</th><th>Standard</th><th>Security</th><th>BSSID</th></tr>'+rows+'</table></div><div class="gr">Several rows with the same name are usually one network with several access points or bands. Open and WEP are red.</div></div>';
  $('out').innerHTML=h}
-function go(){const t=$('in').value;if(!t.trim()){$('msg').textContent='Paste the netsh text first.';return}$('msg').textContent='';render(parse(t))}
-function dlBat(){const L=['@echo off','echo Scanning Wi-Fi, please wait...','(netsh wlan show interfaces & netsh wlan show networks mode=bssid) | clip','echo.','echo Done. The result is copied. Go back to the web page and press "Paste and analyse".','pause'];const b=new Blob([L.join('\r\n')+'\r\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wifi-scan.bat';document.body.appendChild(a);a.click();a.remove();$('msg').textContent='Downloaded wifi-scan.bat. Open it, then press Paste & analyse.'}
-async function pasteClip(){try{const t=await navigator.clipboard.readText();if(!t.trim()){$('msg').textContent='Clipboard is empty.';return}$('in').value=t;go()}catch(e){$('msg').textContent='Browser blocked clipboard reading. Paste into the box with Ctrl+V.'}}
-function demo(){$('in').value=`SSID 1 : HomeNet
+function go(){const t=$('in').value;if(!t.trim()){$('msg').textContent='Press Scan now first.';return}$('msg').textContent='';render(parse(t))}
+function dlBat(){const ps="$l=New-Object Net.HttpListener;$l.Prefixes.Add('http://127.0.0.1:8765/');$l.Start();Write-Host 'Wi-Fi helper is running. Keep this window open, close it when done.';while($l.IsListening){$c=$l.GetContext();$t=$(netsh wlan show interfaces;netsh wlan show networks mode=bssid)|Out-String;$b=[Text.Encoding]::UTF8.GetBytes($t);$c.Response.AddHeader('Access-Control-Allow-Origin','*');$c.Response.ContentType='text/plain; charset=utf-8';$c.Response.OutputStream.Write($b,0,$b.Length);$c.Response.Close()}";const L=['@echo off','title Wi-Fi helper','powershell -NoProfile -ExecutionPolicy Bypass -Command "'+ps+'"','pause'];const b=new Blob([L.join('\r\n')+'\r\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wifi-helper.bat';document.body.appendChild(a);a.click();a.remove();$('msg').textContent='Downloaded. Double-click wifi-helper.bat, then press Scan now.'}
+async function scanNow(){$('msg').textContent='Scanning...';try{const r=await fetch('http://127.0.0.1:8765/',{cache:'no-store'});const t=await r.text();$('in').value=t;$('msg').textContent='';go()}catch(e){$('msg').textContent='Helper not reachable. Start wifi-helper.bat first (Download helper), keep its window open, then try again.'}}function demo(){$('in').value=`SSID 1 : HomeNet
     Authentication          : WPA2-Personal
     Encryption              : CCMP
     BSSID 1                 : aa:bb:cc:00:00:01
