@@ -28,21 +28,30 @@ summary{cursor:pointer;font-weight:600}
 <h1>Wi-Fi check</h1>
 <div class="gr">Free tool. Everything stays in your browser. Nothing is uploaded.</div>
 
-<div class="card"><h2>1. Scan your Wi-Fi</h2>
-A web page cannot scan Wi-Fi itself, so a small helper on your Windows PC does it:
+<div class="card"><h2>1. Want your Wi-Fi analysed?</h2>
+<div id="ask">We can look at the Wi-Fi around you and tell you in plain words what is slow and what to change. <b>It is your choice and it takes about a minute.</b><br>
+<button onclick="yes()">Yes, analyse my Wi-Fi</button>
+<button class="s" onclick="demo()">Show an example first</button></div>
+<div id="how" style="display:none">
+<div id="mob" class="gr" style="display:none;margin:8px 0">You seem to be on a phone or tablet. Scanning needs a Windows PC (the command below is Windows only). You can still press <b>Show an example</b> or open this page on your PC.</div>
+<div class="gr" style="margin:8px 0"><b>Exactly what happens:</b><br>
+&bull; You copy one line of text and paste it into PowerShell yourself. <b>Nothing runs unless you press Enter.</b><br>
+&bull; It only <b>reads</b> the list of Wi-Fi networks your PC already sees and copies it to your clipboard.<br>
+&bull; It does <b>not</b> read passwords, files or browsing, installs nothing, and changes no settings.<br>
+&bull; The text is analysed <b>in this browser tab</b>. Nothing is uploaded or stored. We do not know who you are.<br>
+&bull; The list includes your neighbours' network names. They stay on your screen only.</div>
+<div class="gr">The exact line (read it first):</div>
+<code id="cmd" style="display:block;padding:8px;word-break:break-all">(netsh wlan show interfaces; netsh wlan show networks mode=bssid) | Set-Clipboard</code>
 <ol>
-<li>Press <b>Download helper</b> and double-click <code>wifi-helper.bat</code>. Keep its window open.</li>
-<li>Press <b>Scan now</b>. The result appears here by itself.</li></ol>
-<button class="s" onclick="dlBat()">Download helper</button>
-<button onclick="scanNow()">Scan now</button>
-<button class="s" onclick="demo()">Show an example</button>
+<li><button class="s" onclick="cp()">Copy this line</button></li>
+<li>Press the Windows key, type <code>powershell</code>, press Enter.</li>
+<li>Right-click in the blue window (this pastes), then press Enter.</li>
+<li><button onclick="fromClip()">Analyse what I copied</button> <span class="gr">(your browser will ask permission to read the clipboard. If it does not, paste below.)</span></li></ol>
 <span id="msg" class="gr"></span>
-<div class="gr" style="margin:6px 0">The helper is a plain text file you can read first. It only answers on your own PC (127.0.0.1) and only runs two read-only netsh commands. Nothing is uploaded. Windows may warn about an unknown file: choose More info, Run anyway. If your browser asks to allow access to devices on your network, allow it.</div>
 <details style="margin-top:8px"><summary>Or paste the text yourself</summary>
-<div class="gr" style="margin:6px 0">In PowerShell run <code>netsh wlan show interfaces</code> and <code>netsh wlan show networks mode=bssid</code>, then paste both here.</div>
 <textarea id="in" placeholder="Paste the netsh output here"></textarea>
-<button onclick="go()">Analyse</button>
-<button class="s" onclick="pasteClip()">Paste from clipboard</button></details></div>
+<button onclick="go()">Analyse</button></details>
+</div></div>
 <div id="out"></div>
 
 <div class="card"><h2>Symptom guide: no scan needed</h2>
@@ -180,9 +189,11 @@ function render(r){
   return'<tr'+(mine?' style="background:#2a2112"':'')+'><td>'+esc(a.ss||'(hidden)')+(mine?' <span class="pill wa">you</span>':'')+'</td><td>'+a.b+'</td><td>'+a.ch+'</td><td><span class="pill '+qc+'">'+a.sig+'%</span> <span class="gr">'+dbm(a.sig)+' dBm</span></td><td>'+esc(a.radio)+'</td><td><span class="pill '+sc+'">'+esc(st)+'</span></td><td class="gr">'+esc(a.bssid)+'</td></tr>'}).join('');
  h+='<div class="card"><h2>4. All access points</h2><div id="tb"><table><tr><th>Name (SSID)</th><th>GHz</th><th>Ch</th><th>Signal</th><th>Standard</th><th>Security</th><th>BSSID</th></tr>'+rows+'</table></div><div class="gr">Several rows with the same name are usually one network with several access points or bands. Open and WEP are red.</div></div>';
  $('out').innerHTML=h}
-function go(){const t=$('in').value;if(!t.trim()){$('msg').textContent='Press Scan now first.';return}$('msg').textContent='';render(parse(t))}
-function dlBat(){const ps="$l=New-Object Net.HttpListener;$l.Prefixes.Add('http://127.0.0.1:8765/');$l.Start();Write-Host 'Wi-Fi helper is running. Keep this window open, close it when done.';while($l.IsListening){$c=$l.GetContext();$t=$(netsh wlan show interfaces;netsh wlan show networks mode=bssid)|Out-String;$b=[Text.Encoding]::UTF8.GetBytes($t);$c.Response.AddHeader('Access-Control-Allow-Origin','*');$c.Response.ContentType='text/plain; charset=utf-8';$c.Response.OutputStream.Write($b,0,$b.Length);$c.Response.Close()}";const L=['@echo off','title Wi-Fi helper','powershell -NoProfile -ExecutionPolicy Bypass -Command "'+ps+'"','pause'];const b=new Blob([L.join('\r\n')+'\r\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wifi-helper.bat';document.body.appendChild(a);a.click();a.remove();$('msg').textContent='Downloaded. Double-click wifi-helper.bat, then press Scan now.'}
-async function scanNow(){$('msg').textContent='Scanning...';try{const r=await fetch('http://127.0.0.1:8765/',{cache:'no-store'});const t=await r.text();$('in').value=t;$('msg').textContent='';go()}catch(e){$('msg').textContent='Helper not reachable. Start wifi-helper.bat first (Download helper), keep its window open, then try again.'}}function demo(){$('in').value=`SSID 1 : HomeNet
+function go(){const t=$('in').value;if(!t.trim()){$('msg').textContent='Nothing to analyse yet. Paste the text first.';return}$('msg').textContent='';render(parse(t))}
+function yes(){$('ask').style.display='none';$('how').style.display='block';if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))$('mob').style.display='block'}
+async function cp(){const t=$('cmd').textContent;try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied. Now paste it into PowerShell.'}catch(e){$('msg').textContent='Could not copy. Select the line above and copy it by hand.'}}
+async function fromClip(){try{const t=await navigator.clipboard.readText();if(!t.trim())throw 0;$('in').value=t;$('msg').textContent='';go()}catch(e){$('msg').textContent='Could not read the clipboard. Paste the text in the box below instead.'}}
+function demo(){if($('ask')){$('ask').style.display='none';$('how').style.display='block'}$('in').value=`SSID 1 : HomeNet
     Authentication          : WPA2-Personal
     Encryption              : CCMP
     BSSID 1                 : aa:bb:cc:00:00:01
