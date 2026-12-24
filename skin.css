@@ -1,0 +1,21 @@
+/* MiraiTech shared look (light, one blue accent) - same as Mastfinder and Starlink */
+:root{--g:#15803d;--o:#b45309;--r:#dc2626;--b:#1c4fd7;--acc:#1c4fd7;--accs:#e9effd;--line:#e1e6ee;--tx:#172033;--mut:#5d697e}
+html,body{background:#f4f6f9!important;color:var(--tx)!important}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;-webkit-font-smoothing:antialiased}
+h1{letter-spacing:-.01em;font-size:24px}
+#allt{background:#fff!important;color:var(--tx)!important;border-bottom:1px solid var(--line);height:52px;display:flex!important;align-items:center;padding:0 14px!important;font:700 15px system-ui,-apple-system,"Segoe UI",sans-serif!important}
+#allt a{color:var(--acc)!important}
+.card,details{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(23,32,51,.06),0 4px 14px rgba(23,32,51,.06)}
+details{border-radius:12px!important;box-shadow:none}
+.gr{color:var(--mut)!important}
+textarea{background:#fff!important;color:var(--tx)!important;border:1px solid #c9d2e3!important;border-radius:12px!important}
+button{background:var(--acc)!important;color:#fff!important;border:1px solid var(--acc)!important;border-radius:12px!important;min-height:44px;padding:8px 16px!important;font:700 15px system-ui,-apple-system,"Segoe UI",sans-serif!important}
+button.s{background:#fff!important;color:var(--tx)!important;border-color:#c9d2e3!important}
+code{background:var(--accs)!important;color:#0f3aa8!important;border-radius:6px;padding:2px 6px}
+th{color:var(--mut)!important}
+th,td{border-bottom-color:var(--line)!important}
+.f{background:#f8fafc!important}
+.bar{background:#e2e8f0!important}
+.ok{color:var(--g)!important}.wa{color:var(--o)!important}.bd{color:var(--r)!important}
+.pill{background:#fff}
+[style*="#0b0f14"],[style*="#0e141c"],[style*="#121923"]{background:#fff!important;color:var(--tx)!important}
