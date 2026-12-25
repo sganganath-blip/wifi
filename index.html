@@ -40,7 +40,7 @@ summary{cursor:pointer;font-weight:600}
 &bull; It does <b>not</b> read passwords, files or browsing, installs nothing, and changes no settings.<br>
 &bull; The text is analysed <b>in this browser tab</b>. Nothing is uploaded or stored. We do not know who you are.<br>
 &bull; The list includes your neighbours' network names. They stay on your screen only.</div>
-<ol id="quick"><li><button onclick="cq()">Copy the command</button></li><li>Press <b>Windows key + R</b>, then <b>Ctrl+V</b>, then <b>Enter</b>.</li><li>This page opens again by itself with your result. You paste nothing.</li></ol><span id="qmsg" class="gr"></span><details><summary>Read exactly what it does</summary><code id="rc" style="display:block;padding:8px;word-break:break-all"></code><div class="gr">It downloads the small script <a href="s.ps1">s.ps1</a> from this site and runs it. The script reads the Wi-Fi list, packs it into the address of this page (after the # sign, which your browser never sends to any server) and opens that address. Nothing is uploaded.</div></details><details style="margin-top:8px"><summary>Other way: copy one line into PowerShell</summary><div class="gr">The exact line (read it first):</div>
+<ol id="quick"><li><button onclick="dl()">Click 1: Scan my Wi-Fi</button></li><li><b>Click 2:</b> open the file that appears at the bottom or top of your browser (if asked, choose <b>Keep</b>).</li><li><b>Click 3:</b> Windows may ask once: choose <b>Run anyway</b> or <b>Yes</b>. Your result then opens here by itself. No typing, no paste.</li></ol><span id="qmsg" class="gr"></span><details><summary>Read exactly what the file does</summary><code id="src" style="display:block;padding:8px;word-break:break-all;white-space:pre-wrap"></code><div class="gr">It reads the Wi-Fi list, packs it into the address of this page (after the # sign, which your browser never sends to any server) and opens that address. Nothing is uploaded.</div></details><details style="margin-top:8px"><summary>Other way: copy one line into PowerShell</summary><div class="gr">The exact line (read it first):</div>
 <code id="cmd" style="display:block;padding:8px;word-break:break-all">$(netsh wlan show interfaces; netsh wlan show networks mode=bssid) | Out-String | Set-Clipboard</code>
 <ol>
 <li><button class="s" onclick="cp()">Copy this line</button></li>
@@ -193,14 +193,16 @@ function go(){const t=$('in').value;if(!t.trim()){$('msg').textContent='Nothing 
 function yes(){$('ask').style.display='none';$('how').style.display='block';if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))$('mob').style.display='block'}
 async function cp(){const t=$('cmd').textContent;try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied. Now paste it into PowerShell.'}catch(e){$('msg').textContent='Could not copy. Select the line above and copy it by hand.'}}
 async function fromClip(){try{const t=await navigator.clipboard.readText();if(!t.trim())throw 0;$('in').value=t;$('msg').textContent='';go()}catch(e){$('msg').textContent='Could not read the clipboard. Paste the text in the box below instead.'}}
-const RUN='powershell -w h -nop -ep bypass -c "irm https://sganganath-blip.github.io/wifi/s.ps1|iex"';
-async function cq(){try{await navigator.clipboard.writeText(RUN);$('qmsg').textContent='Copied. Now press Windows key + R, Ctrl+V, Enter.'}catch(e){$('qmsg').textContent='Could not copy. Open the section below and copy the line by hand.'}}
+function scanCmd(){const u=location.origin+location.pathname;
+ const ps="$t=$(netsh wlan show interfaces; netsh wlan show networks mode=bssid)|Out-String; $b=[Text.Encoding]::UTF8.GetBytes($t); $m=New-Object IO.MemoryStream; $z=New-Object IO.Compression.GZipStream($m,[IO.Compression.CompressionMode]::Compress); $z.Write($b,0,$b.Length); $z.Close(); $s=[Convert]::ToBase64String($m.ToArray()).Replace('+','-').Replace('/','_').TrimEnd('='); Start-Process ('"+u+"#d='+$s)";
+ return '@echo off\r\nrem MiraiTech Wi-Fi scan. Reads the list of Wi-Fi networks and opens the result page. Nothing is uploaded.\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "'+ps+'"\r\n'}
+function dl(){const c=scanCmd(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'application/octet-stream'}));a.download='MiraiTech-WiFi-scan.cmd';document.body.appendChild(a);a.click();a.remove();$('qmsg').textContent='Downloaded. Now double-click MiraiTech-WiFi-scan.cmd.'}
 async function fromHash(){const m=location.hash.match(/^#d=(.+)$/);if(!m)return;
  try{const b=m[1].replace(/-/g,'+').replace(/_/g,'/'),bin=atob(b+'='.repeat((4-b.length%4)%4)),u=Uint8Array.from(bin,c=>c.charCodeAt(0));
   const txt=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   history.replaceState(null,'',location.pathname+location.search);yes();$('in').value=txt;go();$('out').scrollIntoView()}
  catch(e){yes();$('qmsg').textContent='Could not read the result. Use the other way below.'}}
-$('rc').textContent=RUN;fromHash();
+$('src').textContent=scanCmd();fromHash();
 function demo(){if($('ask')){$('ask').style.display='none';$('how').style.display='block'}$('in').value=`SSID 1 : HomeNet
     Authentication          : WPA2-Personal
     Encryption              : CCMP
