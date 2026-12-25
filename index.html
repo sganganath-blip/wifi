@@ -101,19 +101,19 @@ function parse(t){
   if(m=l.match(/^\s*SSID\s+\d+\s*:\s*(.*)$/)){ss=m[1].trim();auth='';enc='';cur=null;inI=false}
   else if(m=l.match(/^\s*SSID\s*:\s*(.*)$/)){inI=true;cur=null;me={ss:m[1].trim()}}
   else if(inI&&(m=l.match(/^\s*BSSID\s*:\s*(.*)$/)))me.bssid=m[1].trim().toLowerCase();
-  else if(inI&&(m=l.match(/^\s*Channel\s*:\s*(\d+)/)))me.ch=+m[1];
+  else if(inI&&(m=l.match(/^\s*(?:Channel|Kanal|Canal|Kanaal|Kanał)\s*:\s*(\d+)/)))me.ch=+m[1];
   else if(inI&&(m=l.match(/^\s*Signal\s*:\s*(\d+)/)))me.sig=+m[1];
-  else if(inI&&(m=l.match(/^\s*Radio type\s*:\s*(.*)$/)))me.radio=m[1].trim();
-  else if(inI&&(m=l.match(/^\s*Receive rate.*:\s*([\d.]+)/)))me.rx=+m[1];
-  else if(inI&&(m=l.match(/^\s*Transmit rate.*:\s*([\d.]+)/)))me.tx=+m[1];
-  else if(inI&&(m=l.match(/^\s*Authentication\s*:\s*(.*)$/)))me.auth=m[1].trim();
-  else if(!inI&&(m=l.match(/^\s*Authentication\s*:\s*(.*)$/)))auth=m[1].trim();
-  else if(!inI&&(m=l.match(/^\s*Encryption\s*:\s*(.*)$/)))enc=m[1].trim();
+  else if(inI&&(m=l.match(/^\s*(?:Radio ?type|Typ radia|Type de radio)\s*:\s*(.*)$/)))me.radio=m[1].trim();
+  else if(inI&&(m=l.match(/^\s*(?:Receive rate|Modtagelseshastighed|Empfangsrate|Modtag).*:\s*([\d.]+)/)))me.rx=+m[1];
+  else if(inI&&(m=l.match(/^\s*(?:Transmit rate|Transmissionshastighed|Overførsel|Sendegeschwindigkeit|Transmiss|Sende).*:\s*([\d.]+)/)))me.tx=+m[1];
+  else if(inI&&(m=l.match(/^\s*(?:Authentication|Godkendelse|Authentifizierung|Authentification)\s*:\s*(.*)$/)))me.auth=m[1].trim();
+  else if(!inI&&(m=l.match(/^\s*(?:Authentication|Godkendelse|Authentifizierung|Authentification)\s*:\s*(.*)$/)))auth=m[1].trim();
+  else if(!inI&&(m=l.match(/^\s*(?:Encryption|Kryptering|Verschlüsselung|Chiffrement)\s*:\s*(.*)$/)))enc=m[1].trim();
   else if(m=l.match(/^\s*BSSID\s+\d+\s*:\s*(.*)$/)){cur={ss,auth,enc,bssid:m[1].trim().toLowerCase(),sig:0,ch:0,radio:'',band:''};aps.push(cur)}
   else if(cur&&(m=l.match(/^\s*Signal\s*:\s*(\d+)/)))cur.sig=+m[1];
-  else if(cur&&(m=l.match(/^\s*Radio type\s*:\s*(.*)$/)))cur.radio=m[1].trim();
-  else if(cur&&(m=l.match(/^\s*Band\s*:\s*(.*)$/)))cur.band=m[1].trim();
-  else if(cur&&(m=l.match(/^\s*Channel\s*:\s*(\d+)/)))cur.ch=+m[1];
+  else if(cur&&(m=l.match(/^\s*(?:Radio ?type|Typ radia|Type de radio)\s*:\s*(.*)$/)))cur.radio=m[1].trim();
+  else if(cur&&(m=l.match(/^\s*(?:Band|Bånd|Frequenzband)\s*:\s*(.*)$/)))cur.band=m[1].trim();
+  else if(cur&&(m=l.match(/^\s*(?:Channel|Kanal|Canal|Kanaal|Kanał)\s*:\s*(\d+)/)))cur.ch=+m[1];
  });
  aps.forEach(a=>{a.b=/6\s*GHz/i.test(a.band)?6:/5\s*GHz/i.test(a.band)?5:/2\.4/.test(a.band)?2.4:(a.ch<=14?2.4:5)});
  if(me&&me.ch)me.b=me.ch<=14?2.4:5;
@@ -121,7 +121,7 @@ function parse(t){
 const q=s=>s>=70?['good','ok']:s>=45?['fair','wa']:['weak','bd'];
 const dbm=s=>Math.round(s/2-100);
 function secInfo(a){const x=(a.auth+' '+a.enc).toLowerCase();
- if(/open/.test(x)&&/none/.test(x))return['Open (no password)','bd'];
+ if(/open|\u00e5ben|offen/.test(x)&&/none|ingen|keine/.test(x))return['Open (no password)','bd'];
  if(/wep/.test(x))return['WEP (broken)','bd'];
  if(/wpa3/.test(x))return['WPA3','ok'];
  if(/wpa2/.test(x))return['WPA2','ok'];
